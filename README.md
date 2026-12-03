@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Lumen Store — Next.js storefront
 
-## Getting Started
+SEO-first storefront for the Lumen Store demo, backed by the Django API in a separate repo (`../django`).
 
-First, run the development server:
+Next.js 16 (App Router, Cache Components), React 19, Tailwind CSS v4, SWR.
+
+## Setup
+
+The Django API must be running first; `next build` fetches from it to prerender pages.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local      # REVALIDATE_SECRET must match Django's
+npm run dev                     # http://localhost:3000
+# production
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Var | Purpose |
+|---|---|
+| `DJANGO_API_URL` | Server-only API base, e.g. `http://localhost:8000/api/v1` |
+| `NEXT_PUBLIC_SITE_URL` | Public storefront URL (canonicals, sitemap, OG) |
+| `REVALIDATE_SECRET` | Shared secret for `/api/revalidate` |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Demo customer (from Django `seed_demo`): `customer@example.com` / `Customer#2026`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Routes
 
-## Learn More
+| Route | Rendering |
+|---|---|
+| `/`, `/products/[slug]`, `/blog/[slug]`, `/[page]` | Fully static (prerendered, tag-revalidated) |
+| `/products`, `/category/[slug]`, `/brand/[slug]`, `/blog`, `/blog/category/[slug]`, `/blog/tag/[slug]` | Static shell + streamed listing (filters/pagination via search params) |
+| `/cart`, `/checkout`, `/orders`, `/orders/[id]`, `/wishlist`, `/account`, `/login`, `/register` | Client-rendered, per user, `noindex` |
+| `/sitemap.xml`, `/robots.txt`, `/blog/rss.xml`, `/manifest.webmanifest` | Generated |
+| `/opengraph-image`, `/products/[slug]/opengraph-image`, `/blog/[slug]/opengraph-image` | Generated 1200×630 OG cards |
 
-To learn more about Next.js, take a look at the following resources:
+## Auth (BFF)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Email + password. `/api/auth/{login,register,logout}` call Django and keep the JWTs in httpOnly cookies, which never reach browser JS. Client calls go through `/api/proxy/*`. That route forwards only an allowlist of paths (`cart`, `wishlist`, `orders`, `auth/me`, `auth/change-password`), rejects cross-origin writes, and refreshes the access token once on a 401. `src/proxy.ts` redirects signed-out users away from account routes.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## SEO
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `generateMetadata` on every route via `seoMetadata()`: title, description, canonical, robots, Open Graph (`article` for posts, with published/modified times, author and tags), Twitter card, and `product:price:*` meta.
+- JSON-LD: Organization, WebSite + SearchAction, Product/Offer, BreadcrumbList, CollectionPage/ItemList, Blog, BlogPosting, WebPage.
+- Flat, keyword-based URLs (`/products/<slug>`). Renamed slugs return a 308 to the new URL; unknown slugs return 404.
+- Filtered, sorted or paginated listings get `noindex, follow`; tag pages and account pages are `noindex`. `robots.txt` disallows account routes, `/api/` and sort/search params.
+- Sitemap with lastmod and product images, built from Django's `seo/sitemap/` endpoint. Blog RSS feed.
+- Cache: data functions use `"use cache"` + `cacheTag`. Django calls `/api/revalidate` on content changes and the route runs `revalidateTag(tag, "max")`.

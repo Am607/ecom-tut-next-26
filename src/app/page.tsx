@@ -1,69 +1,110 @@
-import Image from "next/image";
+import { RotateCcw, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
 
-export default function Home() {
+import { PostCard } from "@/components/blog/PostCard";
+import { CategoryTiles } from "@/components/home/CategoryTiles";
+import { HeroCarousel } from "@/components/home/HeroCarousel";
+import { ProductRail } from "@/components/home/ProductRail";
+import { Section } from "@/components/home/Section";
+import { getHome, getSite } from "@/lib/api";
+import { absoluteUrl } from "@/lib/config";
+import { formatPrice } from "@/lib/utils";
+
+export const ensureStatic = "navigation";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSite();
+  const title = `${site.site_name} — ${site.tagline}`;
+  return {
+    title: { absolute: title },
+    description: site.default_meta_description,
+    alternates: { canonical: absoluteUrl("/") },
+    openGraph: { type: "website", siteName: site.site_name, url: absoluteUrl("/"), title, description: site.default_meta_description },
+  };
+}
+
+export default async function HomePage() {
+  const [home, site] = await Promise.all([getHome(), getSite()]);
+  const values = [
+    { Icon: Truck, title: "Free shipping", text: `On orders over ${formatPrice(site.free_shipping_threshold, site.currency)}` },
+    { Icon: RotateCcw, title: "30-day returns", text: "No questions asked" },
+    { Icon: ShieldCheck, title: "2-year warranty", text: "On every product" },
+    { Icon: Sparkles, title: "Curated quality", text: "Tested by our team" },
+  ];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <>
+      <div className="container-page pt-6">
+        {home.banners.length ? (
+          <HeroCarousel banners={home.banners} />
+        ) : (
+          <h1 className="py-16 font-display text-5xl">{site.site_name}</h1>
+        )}
+      </div>
+
+      <section aria-label="Why shop with us" className="container-page mt-10">
+        <ul className="grid grid-cols-2 gap-4 rounded-3xl border border-zinc-200 p-6 lg:grid-cols-4">
+          {values.map(({ Icon, title, text }) => (
+            <li key={title} className="flex items-center gap-4">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600"><Icon className="size-5" /></span>
+              <div><p className="text-sm font-semibold">{title}</p><p className="text-xs text-zinc-500">{text}</p></div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <Section eyebrow="Explore" title="Shop by category" href="/products" linkLabel="All products">
+        <CategoryTiles categories={home.categories} />
+      </Section>
+
+      {home.featured.length > 0 && (
+        <Section eyebrow="Editor’s picks" title="Featured products" href="/products?sort=featured">
+          <ProductRail products={home.featured.slice(0, 8)} currency={site.currency} />
+        </Section>
+      )}
+
+      {home.on_sale.length > 0 && (
+        <section className="container-page mt-24">
+          <div className="relative overflow-hidden rounded-[2rem] bg-zinc-950 px-6 py-14 text-white sm:px-12">
+            <div className="absolute -right-20 -top-20 size-80 rounded-full bg-brand-600/40 blur-3xl" />
+            <div className="absolute -bottom-24 left-10 size-80 rounded-full bg-fuchsia-600/30 blur-3xl" />
+            <div className="relative mb-10 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-brand-300">Limited time</p>
+                <h2 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">On sale now</h2>
+              </div>
+              <Link href="/products?on_sale=1" className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-zinc-900 hover:bg-zinc-100">Shop the sale</Link>
+            </div>
+            <div className="relative [&_h3]:text-white [&_p]:text-zinc-400 [&_.text-zinc-900]:text-white">
+              <ProductRail products={home.on_sale.slice(0, 4)} currency={site.currency} />
+            </div>
+          </div>
+        </section>
+      )}
+
+      <Section eyebrow="Just landed" title="New arrivals" href="/products">
+        <ProductRail products={home.new_arrivals.slice(0, 8)} currency={site.currency} />
+      </Section>
+
+      {home.brands.length > 0 && (
+        <section className="container-page mt-24" aria-label="Brands">
+          <p className="text-center text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">Brands we love</p>
+          <ul className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            {home.brands.map((b) => (
+              <li key={b.id}><Link href={`/brand/${b.slug}`} className="block rounded-full px-6 py-3 font-display text-xl text-zinc-400 ring-1 ring-zinc-200 transition hover:text-zinc-900 hover:ring-zinc-400">{b.name}</Link></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {home.latest_posts.length > 0 && (
+        <Section eyebrow="The Journal" title="Guides & stories" href="/blog" linkLabel="Read the journal">
+          <div className="grid gap-10 md:grid-cols-3">
+            {home.latest_posts.map((p) => <PostCard key={p.id} post={p} />)}
+          </div>
+        </Section>
+      )}
+    </>
   );
 }
