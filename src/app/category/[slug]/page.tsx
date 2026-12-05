@@ -8,13 +8,13 @@ import { Listing } from "@/components/product/Listing";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ProductGridSkeleton } from "@/components/ui/Skeleton";
-import { getCategories, getCategory, getProducts, getRedirect } from "@/lib/api";
+import { getCategories, getCategory, getProducts, getRedirect, withPlaceholder } from "@/lib/api";
 import { breadcrumbLd, collectionLd } from "@/lib/jsonld";
 import { seoMetadata } from "@/lib/seo";
 
 export async function generateStaticParams() {
   const cats = await getCategories();
-  return cats.map((c) => ({ slug: c.slug }));
+  return withPlaceholder(cats.map((c) => c.slug));
 }
 
 export async function generateMetadata({ params }: PageProps<"/category/[slug]">): Promise<Metadata> {

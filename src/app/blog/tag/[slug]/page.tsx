@@ -5,11 +5,11 @@ import { Suspense } from "react";
 import { PostList } from "@/components/blog/PostList";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { getTag, getTags } from "@/lib/api";
+import { getTag, getTags, withPlaceholder } from "@/lib/api";
 import { absoluteUrl } from "@/lib/config";
 
 export async function generateStaticParams() {
-  return (await getTags()).map((t) => ({ slug: t.slug }));
+  return withPlaceholder((await getTags()).map((t) => t.slug));
 }
 
 // Tag archives are thin/duplicate content: keep them out of the index but let crawlers follow links.

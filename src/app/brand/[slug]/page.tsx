@@ -7,12 +7,12 @@ import { Listing } from "@/components/product/Listing";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ProductGridSkeleton } from "@/components/ui/Skeleton";
-import { getBrand, getBrands, getRedirect, getSite } from "@/lib/api";
+import { getBrand, getBrands, getRedirect, getSite, withPlaceholder } from "@/lib/api";
 import { absoluteUrl } from "@/lib/config";
 import { breadcrumbLd } from "@/lib/jsonld";
 
 export async function generateStaticParams() {
-  return (await getBrands()).map((b) => ({ slug: b.slug }));
+  return withPlaceholder((await getBrands()).map((b) => b.slug));
 }
 
 export async function generateMetadata({ params }: PageProps<"/brand/[slug]">): Promise<Metadata> {

@@ -7,12 +7,12 @@ import { PostList } from "@/components/blog/PostList";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { getBlogCategories, getBlogCategory } from "@/lib/api";
+import { getBlogCategories, getBlogCategory, withPlaceholder } from "@/lib/api";
 import { breadcrumbLd } from "@/lib/jsonld";
 import { seoMetadata } from "@/lib/seo";
 
 export async function generateStaticParams() {
-  return (await getBlogCategories()).map((c) => ({ slug: c.slug }));
+  return withPlaceholder((await getBlogCategories()).map((c) => c.slug));
 }
 
 export async function generateMetadata({ params }: PageProps<"/blog/category/[slug]">): Promise<Metadata> {
